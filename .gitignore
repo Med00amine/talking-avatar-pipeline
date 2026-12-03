@@ -1,0 +1,15 @@
+data/
+out/
+*.mp4
+*.wav
+*.mp3
+*.m4a
+*.mov
+*.pth
+*.pt
+*.bin
+*.safetensors
+models/
+__pycache__/
+*.log
+.env
