@@ -77,7 +77,7 @@ print(f"end-to-end wall clock : {total:.1f} s  (incl. one-time avatar prep + mod
 print(f"steady-state render   : {gen:.1f} s for UNet+VAE+blend -> RTF {gen/dur:.3f}" if gen else "steady-state render   : see musetalk.log")
 for name,p in [("RunPod 4090 $1.34/h",1.34/3600),("RunPod L40S $1.89/h",1.89/3600),("RunPod A100 $2.99/h",2.99/3600)]:
     rtf = (gen or total)/dur
-    print(f"{name:22s}: ${rtf*p:.5f} per video-second (target < $0.01), 5-min video ~{rtf*300/60:.1f} GPU-min")
+    print(f"{name:22s}: ${rtf*p:.5f} per video-second at the RTF measured on THIS GPU (upper bound; target < $0.01)")
 PY
 grep -E "AV offset|Min dist|Confidence" "$OUT/syncnet.log" | tee -a "$OUT/summary.txt" || true
 echo "(Confidence = LSE-C, higher is better; Min dist = LSE-D, lower is better; |AV offset| should be <= 1 frame)" | tee -a "$OUT/summary.txt"

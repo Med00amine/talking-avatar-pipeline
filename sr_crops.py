@@ -17,7 +17,9 @@ ap.add_argument("inp"); ap.add_argument("out")
 ap.add_argument("--seq", type=int, default=15); ap.add_argument("--overlap", type=int, default=4)
 a = ap.parse_args()
 
-model = MMagicInferencer("real_basicvsr").inferencer.model.eval()
+inf = MMagicInferencer("real_basicvsr").inferencer
+model = getattr(inf, "model", None) or inf.inferencer.model
+model.eval()
 dev = next(model.parameters()).device
 
 cap = cv2.VideoCapture(a.inp)

@@ -14,3 +14,14 @@ Invoke-WebRequest https://videos.pexels.com/video-files/6668620/6668620-hd_2048_
 
 The person in the stock clip is a model, not the client's presenter. For a client deliverable, record the presenter
 with written consent for synthetic lip-sync use.
+
+## Healthcare demo (burn first aid)
+
+| File | Source | License |
+|---|---|---|
+| `data/doctor_6130127_1080.mp4` | "A Doctor Posing for the Camera", Pexels video 6130127 (1920x1080, 30 fps, 7.9 s): https://www.pexels.com/video/a-doctor-posing-for-the-camera-6130127/ , file `6130127-hd_1920_1080_30fps.mp4` | Pexels License (as above) |
+| `data/speech_burns.wav` | [`script_burns.txt`](script_burns.txt) voiced with Kokoro-82M, voice `am_michael` (48 s): `python tools/make_speech.py samples/script_burns.txt data/speech_burns.wav am_michael` | Apache-2.0 model; original script text following standard first-aid guidance for minor burns |
+
+```powershell
+.\run.ps1 -Video data\doctor_6130127_1080.mp4 -Audio data\speech_burns.wav -OutName health
+```

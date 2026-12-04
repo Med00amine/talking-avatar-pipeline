@@ -27,9 +27,14 @@ function Copy-IntoData([string]$path) {
 $v = Copy-IntoData $Video
 $a = Copy-IntoData $Audio
 
+# The repo's own pipeline scripts are mounted over the copies baked into the image, so script changes take
+# effect without rebuilding the (40 GB) image.
+$mounts = foreach ($f in "run_poc.sh", "enhance_face.py", "sr_crops.py", "measure_stability.py") {
+  "-v"; "$(Join-Path $PSScriptRoot $f):/opt/poc/${f}:ro"
+}
 docker run --rm --gpus all --shm-size=4g `
   -e BATCH=$Batch -e SR_SEQ=$SrSeq -e RES=$Res -e ENHANCE=$Enhance -e ENCODER=$Encoder `
-  -v "${data}:/data" $Image `
+  -v "${data}:/data" @mounts $Image `
   bash /opt/poc/run_poc.sh "/data/$v" "/data/$a" "/data/$OutName"
 if ($LASTEXITCODE -ne 0) { throw "Pipeline failed (exit $LASTEXITCODE)" }
 Write-Host "Outputs in $data\$OutName"
