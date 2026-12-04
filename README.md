@@ -38,10 +38,20 @@ Put two files in `data/` (this folder is git-ignored; source media never goes in
 
 ## Build
 
-```bash
-docker build -t avatar-poc:musetalk15 .
+```powershell
+.\build.ps1        # Windows
 ```
-The first build takes 20 to 40 minutes; model weights are baked into the image so runs start quickly.
+```bash
+./build.sh         # Linux / macOS
+```
+The image is built in three tagged stages so an interrupted build resumes where it stopped:
+`avatar-poc:deps` (CUDA + MuseTalk environment, [docker/Dockerfile.deps](docker/Dockerfile.deps)),
+`avatar-poc:tools` (RealBasicVSR + SyncNet, [docker/Dockerfile.tools](docker/Dockerfile.tools)) and
+`avatar-poc:musetalk15` (model weights + scripts, [Dockerfile](Dockerfile)). Expect 30 to 60 minutes and about 40 GB
+the first time; all model weights are baked in, so runs need no downloads.
+
+The demo inputs used for the first test (a Pexels stock clip and a Kokoro TTS voice) are described in
+[samples/SOURCES.md](samples/SOURCES.md).
 
 ## Run
 

@@ -35,7 +35,7 @@ boxes = [tuple(int(v) for v in coords[i % len(coords)]) for i in range(len(frame
 valid = [b[2] > b[0] and b[3] > b[1] for b in boxes]
 
 tmp = tempfile.mkdtemp()
-crops_path, sr_path = f"{tmp}/crops.mp4", f"{tmp}/crops_x4.mp4"
+crops_path, sr_path = f"{tmp}/crops.mp4", f"{tmp}/crops_x4.avi"
 w = cv2.VideoWriter(f"{tmp}/crops_raw.avi", cv2.VideoWriter_fourcc(*"FFV1"), fps, (C, C))
 for f, b, ok in zip(frames, boxes, valid):
     crop = f[b[1]:b[3], b[0]:b[2]] if ok else np.zeros((C, C, 3), np.uint8)
@@ -44,11 +44,9 @@ w.release()
 subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", f"{tmp}/crops_raw.avi", "-c:v", "libx264", "-crf", "10",
                 "-pix_fmt", "yuv420p", crops_path], check=True)
 
-sr_code = (
-    "import sys; from mmagic.apis import MMagicInferencer; "
-    "ed = MMagicInferencer('realbasicvsr', extra_parameters={'max_seq_len': int(sys.argv[3])}); "
-    "ed.infer(video=sys.argv[1], result_out_dir=sys.argv[2])")
-subprocess.run([a.sr_python, "-c", sr_code, crops_path, sr_path, str(a.max_seq_len)], check=True)
+# Chunked RealBasicVSR in its own venv (see sr_crops.py: MMagic's own video inferencer holds the whole clip in RAM).
+subprocess.run([a.sr_python, os.path.join(os.path.dirname(os.path.abspath(__file__)), "sr_crops.py"),
+                crops_path, sr_path, "--seq", str(a.max_seq_len)], check=True)
 
 cap = cv2.VideoCapture(sr_path); sr = []
 while True:

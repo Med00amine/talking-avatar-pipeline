@@ -1,0 +1,32 @@
+# Stage 1 of 3: CUDA 11.8 + MuseTalk 1.5 code and Python environment (torch 2.0.1 + MMLab stack).
+# Built as its own tagged image (avatar-poc:deps) so a slow or flaky connection never forces this to be redone.
+# MuseTalk pinned to commit c7513c27 (checked 2026-12-03).
+FROM nvidia/cuda:11.8.0-cudnn8-devel-ubuntu22.04
+
+ENV DEBIAN_FRONTEND=noninteractive PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
+    PIP_DEFAULT_TIMEOUT=120 PIP_RETRIES=10 \
+    HF_HUB_ENABLE_HF_TRANSFER=0 HF_HUB_DOWNLOAD_TIMEOUT=120 NVIDIA_DRIVER_CAPABILITIES=compute,utility,video
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      python3 python3-pip python3-dev python3-venv git wget ffmpeg libgl1 libglib2.0-0 curl ca-certificates \
+    && rm -rf /var/lib/apt/lists/* && ln -sf /usr/bin/python3 /usr/bin/python
+
+ARG MUSETALK_SHA=c7513c27150a86d8c11222a5058940269fd06196
+WORKDIR /opt
+RUN git clone https://github.com/TMElyralab/MuseTalk.git && cd MuseTalk && git checkout ${MUSETALK_SHA}
+WORKDIR /opt/MuseTalk
+
+# torch 2.0.1 wheels are built against numpy 1.x, so the MuseTalk env is held to numpy 1.23.5 (upstream pin).
+# The constraint is applied per RUN line (not as a global ENV) so the separate venvs in stage 2 are not affected.
+RUN printf 'numpy==1.23.5\nopencv-python==4.9.0.80\n' > /opt/constraints.txt
+ARG C=/opt/constraints.txt
+RUN PIP_CONSTRAINT=$C pip install --upgrade "pip<24.1" "setuptools<70" wheel
+RUN PIP_CONSTRAINT=$C pip install torch==2.0.1 torchvision==0.15.2 torchaudio==2.0.2 --index-url https://download.pytorch.org/whl/cu118
+RUN PIP_CONSTRAINT=$C pip install -r requirements.txt
+# chumpy (an mmpose dependency) imports pip in setup.py, so it has to build without isolation.
+RUN PIP_CONSTRAINT=$C pip install --no-build-isolation chumpy==0.70 \
+ && PIP_CONSTRAINT=$C pip install -U openmim \
+ && PIP_CONSTRAINT=$C mim install mmengine \
+ && PIP_CONSTRAINT=$C mim install "mmcv==2.0.1" \
+ && PIP_CONSTRAINT=$C mim install "mmdet==3.1.0" \
+ && PIP_CONSTRAINT=$C mim install "mmpose==1.1.0"
+RUN PIP_CONSTRAINT=$C pip install "huggingface_hub[cli]==0.30.2" gdown runpod==1.7.* requests scikit-image

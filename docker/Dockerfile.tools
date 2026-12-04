@@ -1,0 +1,25 @@
+# Stage 2 of 3: evaluation and super-resolution tools (tagged avatar-poc:tools).
+# Both venvs reuse the base image's torch 2.0.1 + CUDA 11.8 + mmcv 2.0.1 (--system-site-packages) instead of
+# downloading another 2-3 GB of wheels; anything they install themselves shadows the MuseTalk packages.
+ARG BASE=avatar-poc:deps
+FROM ${BASE}
+
+# Face-region super-resolution: RealBasicVSR via MMagic (Apache-2.0), own venv because MMagic needs older
+# diffusers / huggingface_hub than MuseTalk. Public weights trained on REDS (CC BY 4.0: commercial use OK with attribution).
+# Pins: mmagic 1.2.0 imports diffusers.models.unet_2d_condition (gone after 0.24), controlnet_aux needs
+# mediapipe's legacy `solutions` API (gone in 0.10.30+), and albumentations is an undeclared dependency.
+RUN python3 -m venv --system-site-packages /opt/sr/venv \
+ && PIP_CONSTRAINT=/opt/constraints.txt /opt/sr/venv/bin/pip install "mmagic==1.2.0" av "mediapipe==0.10.21" \
+      "diffusers==0.24.0" "huggingface_hub==0.25.2" "albumentations<1.4.4"
+# Downloads RealBasicVSR + SPyNet + VGG19 checkpoints into the torch hub cache (retried: the files are large).
+RUN cd /tmp && for i in 1 2 3 4 5; do \
+      /opt/sr/venv/bin/python -c "from mmagic.apis import MMagicInferencer as M; M('real_basicvsr')" && break; \
+      echo "retry $i"; rm -f /root/.cache/torch/hub/checkpoints/*; sleep 10; done \
+ && ls /root/.cache/torch/hub/checkpoints/ | grep -q realbasicvsr
+
+# SyncNet evaluator (MIT) for LSE-C / LSE-D. Benchmark only: drop this block from a production worker image.
+RUN git clone https://github.com/joonson/syncnet_python.git /opt/syncnet \
+ && cd /opt/syncnet && git checkout 907c0b579c2e2d83f0eae1b2ac9e720cde4e5623 \
+ && python3 -m venv --system-site-packages /opt/syncnet/venv \
+ && PIP_CONSTRAINT=/opt/constraints.txt /opt/syncnet/venv/bin/pip install scenedetect==0.6.7.1 python_speech_features==0.6 \
+ && sh download_model.sh
